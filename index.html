@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA - Entrenador Personal Inteligente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            accent: '#10b981',
+                            darkbg: '#09090b',
+                            carddark: '#18181b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 3px;
+        }
+        .animate-pulse-subtle {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .75; }
+        }
+    </style>
+</head>
+<body class="text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-black">
+
+    <div id="app" class="w-full max-w-md md:max-w-4xl mx-auto flex-1 flex flex-col min-h-screen shadow-2xl relative bg-zinc-950 md:my-4 md:rounded-3xl overflow-hidden border border-zinc-900">
+        
+        <div id="splash-screen" class="absolute inset-0 bg-zinc-950 z-50 flex flex-col items-center justify-center transition-all duration-500">
+            <div class="text-center">
+                <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-tr from-brand-600 to-emerald-400 rounded-3xl flex items-center justify-center shadow-lg shadow-brand-500/20 transform rotate-12">
+                    <svg class="w-10 h-10 text-black transform -rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h1 class="text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-400">AURA</h1>
+                <p class="text-xs tracking-widest text-brand-500 font-semibold uppercase mt-1">AI Coach de Peso Corporal</p>
+                <div class="mt-8 w-16 h-1 bg-zinc-800 rounded-full mx-auto overflow-hidden">
+                    <div class="w-full h-full bg-brand-500 origin-left animate-[loading_1.5s_ease-in-out_infinite]"></div>
+                </div>
+            </div>
+            <style>@keyframes loading { 0% { transform: scaleX(0); } 50% { transform: scaleX(1); } 100% { transform: scaleX(0); transform-origin: right; } }</style>
+        </div>
+
+        <div id="toast-achievement" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 max-w-sm w-11/12 bg-zinc-900/95 border border-brand-500/30 rounded-2xl p-4 shadow-2xl backdrop-blur-md flex items-center space-x-4 opacity-0 pointer-events-none transition-all duration-300 translate-y-[-20px]">
+            <div class="w-12 h-12 rounded-xl bg-brand-500/20 flex items-center justify-center text-brand-400 text-2xl" id="toast-icon">🏆</div>
+            <div>
+                <span class="text-xs font-bold text-brand-400 tracking-wider uppercase block">¡Logro Desbloqueado!</span>
+                <h4 class="text-sm font-bold text-white" id="toast-title">Nombre del Logro</h4>
+                <p class="text-xs text-zinc-400" id="toast-desc">Descripción del logro obtenido.</p>
+            </div>
+        </div>
+
+        <div id="view-onboarding" class="hidden flex-1 flex flex-col p-6 justify-between overflow-y-auto custom-scrollbar">
+            <div class="w-full">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <span class="text-xs text-brand-500 font-bold uppercase tracking-wider">Configuración Inicial</span>
+                        <h2 class="text-xl font-bold text-white">Diseña tu perfil deportivo</h2>
+                    </div>
+                    <span class="text-sm font-mono text-zinc-500" id="onboarding-step-indicator">Paso 1 de 5</span>
+                </div>
+                <div class="w-full h-1 bg-zinc-900 rounded-full mb-8 overflow-hidden">
+                    <div id="onboarding-progress-bar" class="h-full bg-brand-500 transition-all duration-300" style="width: 20%;"></div>
+                </div>
+
+                <form id="onboarding-form" onsubmit="event.preventDefault();">
+                    <div id="step-1" class="onboarding-step space-y-5">
+                        <h3 class="text-lg font-semibold text-zinc-200">Cuéntanos sobre ti</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">¿Cómo te llamas?</label>
+                            <input type="text" id="ob-name" required class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors" placeholder="Tu nombre">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Edad (años)</label>
+                                <input type="number" id="ob-age" required min="12" max="100" value="28" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Sexo biológico</label>
+                                <select id="ob-gender" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Femenino</option>
+                                    <option value="O">Otro</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step-2" class="onboarding-step hidden space-y-5">
+                        <h3 class="text-lg font-semibold text-zinc-200">Composición Corporal</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Altura (cm)</label>
+                                <input type="number" id="ob-height" required min="100" max="250" value="175" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Peso Actual (kg)</label>
+                                <input type="number" id="ob-weight" required min="30" max="250" step="0.1" value="70" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step-3" class="onboarding-step hidden space-y-5">
+                        <h3 class="text-lg font-semibold text-zinc-200">Nivel de Condición Física</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Tu nivel actual</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <label class="border border-zinc-800 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer hover:border-zinc-700 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5 text-center">
+                                    <input type="radio" name="ob-level" value="principiante" checked class="hidden">
+                                    <span class="text-sm font-bold block text-white">Básico</span>
+                                    <span class="text-[10px] text-zinc-500 mt-1">Menos de 6 meses</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer hover:border-zinc-700 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5 text-center">
+                                    <input type="radio" name="ob-level" value="intermedio" class="hidden">
+                                    <span class="text-sm font-bold block text-white">Medio</span>
+                                    <span class="text-[10px] text-zinc-500 mt-1">1 a 2 años activo</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer hover:border-zinc-700 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5 text-center">
+                                    <input type="radio" name="ob-level" value="avanzado" class="hidden">
+                                    <span class="text-sm font-bold block text-white">Pro</span>
+                                    <span class="text-[10px] text-zinc-500 mt-1">Más de 2 años</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Frecuencia Semanal</label>
+                                <select id="ob-days" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                                    <option value="2">2 días / semana</option>
+                                    <option value="3" selected>3 días / semana</option>
+                                    <option value="4">4 días / semana</option>
+                                    <option value="5">5 días / semana</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Minutos por Sesión</label>
+                                <select id="ob-time" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                                    <option value="15">15 min</option>
+                                    <option value="20">20 min</option>
+                                    <option value="30" selected>30 min</option>
+                                    <option value="45">45 min</option>
+                                    <option value="60">60 min</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="step-4" class="onboarding-step hidden space-y-5">
+                        <h3 class="text-lg font-semibold text-zinc-200">Objetivos Principales</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Meta de Entrenamiento</label>
+                            <select id="ob-goal" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors">
+                                <option value="perder grasa">Perder grasa corporal</option>
+                                <option value="ganar músculo">Ganar masa muscular (Hipertrofia)</option>
+                                <option value="recomposición corporal" selected>Recomposición corporal</option>
+                                <option value="resistencia">Resistencia cardiovascular</option>
+                                <option value="movilidad">Movilidad y flexibilidad</option>
+                                <option value="salud general">Salud y bienestar general</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Lesiones o limitaciones médicas</label>
+                            <input type="text" id="ob-injuries" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-500 transition-colors" placeholder="Ej: Dolor de rodilla, muñeca lesionada (o dejar vacío)">
+                        </div>
+                    </div>
+
+                    <div id="step-5" class="onboarding-step hidden space-y-5">
+                        <h3 class="text-lg font-semibold text-zinc-200">Zona de Enfoque Prioritario</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Región del cuerpo a priorizar</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="cuerpo completo" checked class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Cuerpo Completo</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="pecho" class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Pecho</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="espalda" class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Espalda</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="core" class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Core / Abdomen</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="piernas" class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Piernas</span>
+                                </label>
+                                <label class="border border-zinc-800 rounded-xl p-3 flex items-center space-x-3 cursor-pointer hover:border-zinc-700 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-500/5">
+                                    <input type="radio" name="ob-zone" value="glúteos" class="accent-brand-500">
+                                    <span class="text-sm font-medium text-white">Glúteos</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="flex items-center space-x-4 mt-8">
+                <button id="btn-ob-prev" disabled class="flex-1 bg-zinc-900 border border-zinc-800 py-3.5 rounded-xl font-bold text-sm text-zinc-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Atrás</button>
+                <button id="btn-ob-next" class="flex-1 bg-gradient-to-r from-brand-600 to-emerald-500 hover:from-brand-500 hover:to-emerald-400 text-black py-3.5 rounded-xl font-bold text-sm tracking-wide shadow-lg shadow-brand-500/10 active:scale-[0.98] transition-all">Siguiente</button>
+            </div>
+        </div>
+
+        <div id="main-layout" class="hidden flex-1 flex flex-col overflow-hidden">
+            <header class="w-full bg-zinc-950 border-b border-zinc-900 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-emerald-400 p-[2px]">
+                        <div class="w-full h-full bg-zinc-950 rounded-[10px] flex items-center justify-center font-bold text-sm text-brand-400" id="user-avatar-initials">--</div>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h3 class="text-sm font-bold text-white line-clamp-1" id="header-user-name">Usuario</h3>
+                            <span class="bg-brand-500/10 text-brand-400 text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold" id="header-user-level-tag">LVL 1</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400" id="header-motivation-quote">"El esfuerzo de hoy es la fuerza de mañana."</p>
+                    </div>
+                </div>
+                <button onclick="app.resetData()" class="text-zinc-500 hover:text-red-400 p-2 rounded-xl border border-zinc-900 hover:border-red-900/40 transition-colors" title="Restablecer Aplicación">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            </header>
+
+            <main class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-zinc-950 space-y-6">
+                
+                <section id="tab-dashboard" class="space-y-6">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <span class="text-[10px] font-bold text-zinc-500 tracking-wider uppercase block">Racha Actual</span>
+                            <div class="flex items-baseline space-x-1 mt-1">
+                                <span class="text-2xl font-black text-white" id="dash-streak">0</span>
+                                <span class="text-xs text-zinc-400">días</span>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <span class="text-[10px] font-bold text-zinc-500 tracking-wider uppercase block">Nivel y XP</span>
+                            <div class="flex items-baseline space-x-1 mt-1">
+                                <span class="text-2xl font-black text-brand-400" id="dash-level">1</span>
+                                <span class="text-[10px] text-zinc-500" id="dash-xp-fraction">0/1000 XP</span>
+                            </div>
+                            <div class="w-full h-1 bg-zinc-800 rounded-full mt-2 overflow-hidden">
+                                <div id="dash-xp-progress" class="h-full bg-brand-500 w-0 transition-all duration-300"></div>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <span class="text-[10px] font-bold text-zinc-500 tracking-wider uppercase block">Calorías Estimadas</span>
+                            <div class="flex items-baseline space-x-1 mt-1">
+                                <span class="text-2xl font-black text-white" id="dash-calories">0</span>
+                                <span class="text-xs text-zinc-400">kcal</span>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <span class="text-[10px] font-bold text-zinc-500 tracking-wider uppercase block">Tiempo Total</span>
+                            <div class="flex items-baseline space-x-1 mt-1">
+                                <span class="text-2xl font-black text-white" id="dash-minutes">0</span>
+                                <span class="text-xs text-zinc-400">min</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Historial de Peso Corporal (kg)</h4>
+                            <div class="w-full bg-zinc-950 rounded-xl p-2 flex items-center justify-center">
+                                <canvas id="chart-weight" width="400" height="180" class="w-full max-h-[180px]"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                            <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Consistencia de Entrenos Semanales</h4>
+                            <div class="w-full bg-zinc-950 rounded-xl p-2 flex items-center justify-center">
+                                <canvas id="chart-consistency" width="400" height="180" class="w-full max-h-[180px]"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <span class="bg-zinc-800 text-zinc-300 text-[10px] px-2 py-0.5 rounded-full font-mono uppercase tracking-wider">Plan Activo</span>
+                            <h3 class="text-base font-bold text-white mt-1" id="dash-plan-title">Generando rutina a tu medida...</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5" id="dash-plan-desc">Planificación adaptada</p>
+                        </div>
+                        <div class="flex items-center space-x-3 w-full md:w-auto">
+                            <div class="bg-zinc-900/50 border border-zinc-800 rounded-xl p-3 text-center flex-1 md:flex-none min-w-[80px]">
+                                <span class="text-[10px] text-zinc-500 uppercase block">Inicial</span>
+                                <span class="text-sm font-bold text-zinc-300" id="dash-weight-init">-- kg</span>
+                            </div>
+                            <div class="bg-zinc-900/50 border border-zinc-800 rounded-xl p-3 text-center flex-1 md:flex-none min-w-[80px]">
+                                <span class="text-[10px] text-zinc-500 uppercase block">Actual</span>
+                                <span class="text-sm font-bold text-brand-400" id="dash-weight-curr">-- kg</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-workout" class="hidden space-y-4">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                        <span class="text-xs text-brand-400 font-bold tracking-wider uppercase block">Sesión Programada para Hoy</span>
+                        <h2 class="text-2xl font-black text-white mt-1" id="session-title">Entrenamiento del Día</h2>
+                        <p class="text-xs text-zinc-400 mt-1" id="session-meta">Cargando métricas de entrenamiento...</p>
+                        
+                        <div class="mt-6 space-y-2.5" id="session-exercises-list">
+                            </div>
+
+                        <button onclick="app.startWorkoutSession()" class="w-full mt-6 bg-brand-500 hover:bg-brand-400 text-black py-4 rounded-xl font-bold text-sm tracking-wide shadow-lg shadow-brand-500/10 transform transition active:scale-[0.99] flex items-center justify-center space-x-2">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                            <span>Iniciar Entrenamiento Ahora</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section id="tab-calendar" class="hidden space-y-4">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wider" id="calendar-month-year">Junio 2026</h3>
+                            <span class="text-xs bg-brand-500/10 text-brand-400 font-mono px-2 py-0.5 rounded-full" id="calendar-stats-done">0 completados</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-7 gap-2 text-center text-zinc-500 font-bold text-xs mb-2">
+                            <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-2" id="calendar-grid">
+                            </div>
+                    </div>
+                </section>
+
+                <section id="tab-achievements" class="hidden space-y-4">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Sala de Trofeos</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="achievements-list-container">
+                            </div>
+                    </div>
+                </section>
+
+            </main>
+
+            <footer class="w-full bg-zinc-900 border-t border-zinc-800 px-4 py-2 flex items-center justify-around z-20">
+                <button onclick="app.switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center justify-center p-2 text-brand-400 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path></svg>
+                    <span class="text-[10px] font-bold mt-1 tracking-tight">Panel</span>
+                </button>
+                <button onclick="app.switchTab('workout')" id="nav-workout" class="flex flex-col items-center justify-center p-2 text-zinc-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <span class="text-[10px] font-bold mt-1 tracking-tight">Entrenar</span>
+                </button>
+                <button onclick="app.switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center justify-center p-2 text-zinc-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="text-[10px] font-bold mt-1 tracking-tight">Calendario</span>
+                </button>
+                <button onclick="app.switchTab('achievements')" id="nav-achievements" class="flex flex-col items-center justify-center p-2 text-zinc-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 0h4m-4 0H8m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="text-[10px] font-bold mt-1 tracking-tight">Logros</span>
+                </button>
+            </footer>
+        </div>
+
+        <div id="view-active-workout" class="hidden absolute inset-0 bg-zinc-950 z-40 flex flex-col justify-between p-6 overflow-y-auto custom-scrollbar">
+            <div class="flex items-center justify-between w-full">
+                <div class="flex flex-col">
+                    <span class="text-xs text-brand-400 font-bold uppercase tracking-widest" id="active-workout-subtitle">Fase Activa</span>
+                    <h3 class="text-lg font-black text-white" id="active-workout-name">Entrenamiento en Curso</h3>
+                </div>
+                <button onclick="app.exitWorkoutSession(false)" class="text-zinc-500 hover:text-white px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs font-bold transition-colors">Salir</button>
+            </div>
+
+            <div class="my-auto text-center py-6 space-y-6">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl max-w-sm mx-auto">
+                    <div class="w-14 h-14 bg-brand-500/10 rounded-2xl flex items-center justify-center text-brand-400 font-black text-xl mx-auto mb-4" id="active-exercise-icon">💪</div>
+                    <h2 class="text-xl font-extrabold text-white" id="active-exercise-title">Flexiones Estándar</h2>
+                    <p class="text-xs text-zinc-400 mt-2 line-clamp-2" id="active-exercise-desc">Mantén el core firme y baja controlando el movimiento.</p>
+                    
+                    <div class="mt-4 flex items-center justify-center space-x-6 text-center border-t border-zinc-800 pt-4">
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Serie actual</span>
+                            <span class="block text-lg font-black text-white" id="active-set-counter">1 / 4</span>
+                        </div>
+                        <div class="w-[1px] h-8 bg-zinc-800"></div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Objetivo</span>
+                            <span class="block text-lg font-black text-brand-400" id="active-reps-counter">12 Reps</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-6xl font-mono font-black text-white tracking-tighter animate-pulse-subtle" id="active-timer-display">00:30</div>
+                    <p class="text-xs tracking-widest text-zinc-500 uppercase font-bold font-mono" id="active-phase-label">TRABAJO</p>
+                </div>
+
+                <div class="w-full max-w-sm mx-auto">
+                    <div class="flex justify-between text-[11px] text-zinc-500 font-semibold mb-1.5">
+                        <span>Progreso total</span>
+                        <span id="active-total-progress-txt">25%</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
+                        <div id="active-total-progress-bar" class="h-full bg-gradient-to-r from-brand-600 to-emerald-400 w-1/4 transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 w-full max-w-sm mx-auto mt-auto">
+                <button id="btn-active-pause" class="bg-zinc-900 border border-zinc-800 text-white font-bold py-3.5 rounded-xl text-sm hover:bg-zinc-800 transition-all">Pausar</button>
+                <button id="btn-active-next" class="bg-white text-black font-extrabold py-3.5 rounded-xl text-sm hover:bg-zinc-200 transition-all shadow-lg">Siguiente Set</button>
+            </div>
+        </div>
+
+        <div id="view-evaluation" class="hidden absolute inset-0 bg-zinc-950 z-40 flex flex-col justify-center items-center p-6 text-center">
+            <div class="max-w-xs w-full space-y-6">
+                <div class="w-16 h-16 bg-brand-500/10 text-brand-400 rounded-3xl flex items-center justify-center text-3xl mx-auto animate-bounce">🏁</div>
+                <div>
+                    <h2 class="text-2xl font-black text-white">¡Entrenamiento Completado!</h2>
+                    <p class="text-xs text-zinc-400 mt-2">Tu opinión reajusta el algoritmo de la app para adaptar la intensidad de la próxima semana de forma milimétrica.</p>
+                </div>
+                
+                <div class="space-y-2 w-full text-left">
+                    <label class="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest text-center mb-2">¿Cómo calificarías el esfuerzo hoy?</label>
+                    <button onclick="app.submitEvaluation(0.85)" class="w-full bg-zinc-900 border border-zinc-800 hover:border-brand-500/50 p-3 rounded-xl text-left font-medium text-sm text-zinc-200 transition-all flex justify-between items-center">
+                        <span>😅 Muy fácil</span> <span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-zinc-400">- RPE</span>
+                    </button>
+                    <button onclick="app.submitEvaluation(0.95)" class="w-full bg-zinc-900 border border-zinc-800 hover:border-brand-500/50 p-3 rounded-xl text-left font-medium text-sm text-zinc-200 transition-all flex justify-between items-center">
+                        <span>💪 Cómodo / Sostenible</span> <span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-zinc-400">= Estable</span>
+                    </button>
+                    <button onclick="app.submitEvaluation(1.05)" class="w-full bg-zinc-900 border border-zinc-800 hover:border-brand-500/50 p-3 rounded-xl text-left font-medium text-sm text-zinc-200 transition-all flex justify-between items-center">
+                        <span>🔥 Exigente / Perfecto</span> <span class="text-[10px] bg-brand-500/10 text-brand-400 px-2 py-0.5 rounded">+ Progresar</span>
+                    </button>
+                    <button onclick="app.submitEvaluation(1.15)" class="w-full bg-zinc-900 border border-zinc-800 hover:border-brand-500/50 p-3 rounded-xl text-left font-medium text-sm text-zinc-200 transition-all flex justify-between items-center">
+                        <span>🥵 Difícil</span> <span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-zinc-400">++ Sobrecarga</span>
+                    </button>
+                    <button onclick="app.submitEvaluation(0.75)" class="w-full bg-zinc-900 border border-zinc-800 hover:border-red-900/50 p-3 rounded-xl text-left font-medium text-sm text-zinc-200 transition-all flex justify-between items-center">
+                        <span>💀 Extenuante / Agotador</span> <span class="text-[10px] bg-red-500/10 text-red-400 px-2 py-0.5 rounded">- Descargar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // BASE DE DATOS COMPLETA DE 100 EJERCICIOS
+        // PESO CORPORAL EXCLUSIVO (BODYWEIGHT)
+        // ==========================================
+        const EXERCISES_DATABASE = [
+            // PECHO (13)
+            { id: 1, name: "Flexiones estándar", level: "intermedio", muscleGroup: "pecho", intensity: "media", type: "fuerza", desc: "Flexión clásica con codos a 45 grados." },
+            { id: 2, name: "Flexiones de rodillas", level: "principiante", muscleGroup: "pecho", intensity: "baja", type: "fuerza", desc: "Variante de flexión reduciendo palanca sobre rodillas." },
+            { id: 3, name: "Flexiones declinadas", level: "avanzado", muscleGroup: "pecho", intensity: "alta", type: "fuerza", desc: "Pies elevados sobre suelo para incidir en haz clavicular." },
+            { id: 4, name: "Flexiones inclinadas", level: "principiante", muscleGroup: "pecho", intensity: "baja", type: "fuerza", desc: "Manos elevadas en pared o superficie estable." },
+            { id: 5, name: "Flexiones diamante", level: "avanzado", muscleGroup: "pecho", intensity: "alta", type: "fuerza", desc: "Manos juntas formando un diamante para enfocar tríceps y pecho medial." },
+            { id: 6, name: "Flexiones de arquero", level: "avanzado", muscleGroup: "pecho", intensity: "alta", type: "fuerza", desc: "Apertura lateral deslizando el peso a un brazo alternativamente." },
+            { id: 7, name: "Flexiones explosivas", level: "avanzado", muscleGroup: "pecho", intensity: "alta", type: "fuerza", desc: "Empuje pliométrico despegando las manos del suelo." },
+            { id: 8, name: "Flexiones con palmada", level: "avanzado", muscleGroup: "pecho", intensity: "alta", type: "fuerza", desc: "Máxima potencia pliométrica aplaudiendo en el aire." },
+            { id: 9, name: "Flexiones esfinge", level: "intermedio", muscleGroup: "pecho", intensity: "media", type: "fuerza", desc: "Desde plancha de antebrazos extensión de codos aislada." },
+            { id: 10, name: "Flexiones con agarre amplio", level: "intermedio", muscleGroup: "pecho", intensity: "media", type: "fuerza", desc: "Manos más abiertas del ancho de hombros para estresar el pectoral." },
+            { id: 11, name: "Flexiones isométricas", level: "intermedio", muscleGroup: "pecho", intensity: "media", type: "fuerza", desc: "Mantener posición a 5cm del suelo estáticamente." },
+            { id: 12, name: "Flexiones excéntricas lentas", level: "principiante", muscleGroup: "pecho", intensity: "media", type: "fuerza", desc: "Bajar en 5 segundos de manera controlada y subir normal." },
+            { id: 13, name: "Flexiones comando", level: "intermedio", muscleGroup: "pecho", intensity: "media", type: "resistencia", desc: "Alternar apoyo de manos a antebrazos fluidamente." },
+
+            // ESPALDA (12)
+            { id: 14, name: "Superman", level: "principiante", muscleGroup: "espalda", intensity: "baja", type: "fuerza", desc: "Tumbado boca abajo, elevar pecho y piernas simultáneamente." },
+            { id: 15, name: "Superman alterno", level: "principiante", muscleGroup: "espalda", intensity: "baja", type: "movilidad", desc: "Elevar brazo derecho y pierna izquierda de forma cruzada." },
+            { id: 16, name: "Extensiones lumbares", level: "principiante", muscleGroup: "espalda", intensity: "baja", type: "fuerza", desc: "Elevar el torso manteniendo pies firmes sobre el tapiz." },
+            { id: 17, name: "Nadadores (Swimmers)", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "resistencia", desc: "Boca abajo mover brazos simulación natación sin tocar suelo." },
+            { id: 18, name: "Flexiones escapulares", level: "principiante", muscleGroup: "espalda", intensity: "baja", type: "movilidad", desc: "En posición de plancha hundir y retraer las escápulas." },
+            { id: 19, name: "Plancha con retracción escapular", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "fuerza", desc: "Sostener contracción alta escapular en plancha alta fija." },
+            { id: 20, name: "Superman con retención", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "fuerza", desc: "Sostener la contracción superior isométrica del superman durante 3 segundos." },
+            { id: 21, name: "Ángel de nieve inverso", level: "principiante", muscleGroup: "espalda", intensity: "baja", type: "movilidad", desc: "Boca abajo mover los brazos desde caderas a cabeza elevados." },
+            { id: 22, name: "El delfín", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "movilidad", desc: "Desde plancha de antebrazos elevar cadera traccionando dorsal." },
+            { id: 23, name: "Remo prono isométrico contra el suelo", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "fuerza", desc: "Boca abajo presionar codos contra suelo retrayendo escápulas activamente." },
+            { id: 24, name: "Plancha invertida", level: "intermedio", muscleGroup: "espalda", intensity: "media", type: "fuerza", desc: "Boca arriba apoyando talones y manos elevando pelvis alineada." },
+            { id: 25, name: "Puente dorsal puente-glúteo completo", level: "avanzado", muscleGroup: "espalda", intensity: "alta", type: "fuerza", desc: "Elevación de puente con apoyo exclusivo de talones y hombros traseros." },
+
+            // HOMBROS (12)
+            { id: 26, name: "Flexiones en pica (Pike pushups)", level: "intermedio", muscleGroup: "hombros", intensity: "media", type: "fuerza", desc: "Cadera elevada formando una V invertida, flexionar codos a cabeza." },
+            { id: 27, name: "Flexiones en pica elevadas", level: "avanzado", muscleGroup: "hombros", intensity: "alta", type: "fuerza", desc: "Pies apoyados sobre superficie alta para verticalizar empuje." },
+            { id: 28, name: "Hold en pica isométrico", level: "principiante", muscleGroup: "hombros", intensity: "baja", type: "fuerza", desc: "Sostener posición alta de pica estática sin flexionar brazos." },
+            { id: 29, name: "Círculos de hombros", level: "principiante", muscleGroup: "hombros", intensity: "baja", type: "movilidad", desc: "Brazos en cruz rotando hombros en círculos concéntricos pequeños." },
+            { id: 30, name: "Plancha con toque de hombros", level: "intermedio", muscleGroup: "hombros", intensity: "media", type: "resistencia", desc: "Plancha alta tocando hombro opuesto minimizando balanceo pélvico." },
+            { id: 31, name: "Caminata de oso (Bear Crawl)", level: "intermedio", muscleGroup: "hombros", intensity: "media", type: "resistencia", desc: "A cuatro patas avanzar a ras de suelo sin apoyar rodillas." },
+            { id: 32, name: "Flexiones hindúes", level: "avanzado", muscleGroup: "hombros", intensity: "alta", type: "fuerza", desc: "Movimiento dinámico ondulatorio desde pica a flexión profunda y cobra." },
+            { id: 33, name: "Vuelo posterior tumbado", level: "principiante", muscleGroup: "hombros", intensity: "baja", type: "movilidad", desc: "Boca abajo elevar brazos lateralmente con pulgares arriba." },
+            { id: 34, name: "Caminata de pared inversa asistida", level: "avanzado", muscleGroup: "hombros", intensity: "alta", type: "fuerza", desc: "Caminar pies atrás por la pared hasta quedar en pino." },
+            { id: 35, name: "Fondos de hombro alternos", level: "intermedio", muscleGroup: "hombros", intensity: "media", type: "fuerza", desc: "Desde pica bascular el peso de un deltoides al otro." },
+            { id: 36, name: "Plancha lateral con rotación superior", level: "intermedio", muscleGroup: "hombros", intensity: "media", type: "movilidad", desc: "Apoyo lateral rotando torso por debajo del eje del cuerpo." },
+            { id: 37, name: "Plancha delfín dinámica", level: "principiante", muscleGroup: "hombros", intensity: "baja", type: "resistencia", desc: "Ir de plancha a pica dinámicamente con empuje de hombro." },
+
+            // BRAZOS (12)
+            { id: 38, name: "Fondos de tríceps en suelo", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "fuerza", desc: "Sentado, flexionar y extender codos levantando la cadera del suelo." },
+            { id: 39, name: "Flexiones con manos juntas", level: "intermedio", muscleGroup: "brazos", intensity: "media", type: "fuerza", desc: "Flexiones paralelas con manos pegadas bajo el pecho." },
+            { id: 40, name: "Extensiones tríceps en pared", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "fuerza", desc: "Apoyar antebrazos en pared e impulsar usando tríceps exclusivamente." },
+            { id: 41, name: "Flexiones esfinge dinámicas", level: "avanzado", muscleGroup: "brazos", intensity: "alta", type: "fuerza", desc: "Subir y bajar simultáneamente de antebrazos a manos en plancha." },
+            { id: 42, name: "Curl de bíceps autogestionado", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "fuerza", desc: "Tirar del muslo propio de la pierna hacia arriba generando resistencia isométrica." },
+            { id: 43, name: "Fondos inversos de cangrejo", level: "intermedio", muscleGroup: "brazos", intensity: "media", type: "resistencia", desc: "Posición cuadrúpeda invertida desplazándose y flexionando codos." },
+            { id: 44, name: "Plancha isométrica tríceps", level: "intermedio", muscleGroup: "brazos", intensity: "media", type: "fuerza", desc: "Sostener el peso corporal sobre manos dobladas a 90 grados pegadas a costillas." },
+            { id: 45, name: "Flexiones diamante de rodillas", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "fuerza", desc: "Ejecución simplificada de flexión cerrada para iniciación de brazos." },
+            { id: 46, name: "Paseo de cangrejo", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "resistencia", desc: "Caminar boca arriba apoyando pies y manos, estimulando brazos estáticamente." },
+            { id: 47, name: "Flexiones con manos invertidas", level: "avanzado", muscleGroup: "brazos", intensity: "alta", type: "fuerza", desc: "Dedos de manos orientados a pies para redirigir la carga a bíceps anterior." },
+            { id: 48, name: "Extensiones excéntricas suelo", level: "avanzado", muscleGroup: "brazos", intensity: "alta", type: "fuerza", desc: "Descensos superlentos aislando tríceps desde postura de plancha baja." },
+            { id: 49, name: "Pulsos de tríceps inversos", level: "principiante", muscleGroup: "brazos", intensity: "baja", type: "movilidad", desc: "De pie inclinado, lanzar los brazos rectos atrás contrayendo tríceps." },
+
+            // CORE / ABDOMEN (13)
+            { id: 50, name: "Plancha abdominal", level: "principiante", muscleGroup: "core", intensity: "baja", type: "fuerza", desc: "Alineación corporal horizontal apoyando antebrazos y puntas." },
+            { id: 51, name: "Crunches abdominales", level: "principiante", muscleGroup: "core", intensity: "baja", type: "fuerza", desc: "Elevación escapular controlada contrayendo recto abdominal." },
+            { id: 52, name: "Tijeras de piernas", level: "principiante", muscleGroup: "core", intensity: "baja", type: "resistencia", desc: "Tumbado bocarriba batir piernas de forma alterna sin arquear lumbar." },
+            { id: 53, name: "Plancha lateral", level: "intermedio", muscleGroup: "core", intensity: "media", type: "fuerza", desc: "Sostener vector lateral sobre un único antebrazo y pie lateralizado." },
+            { id: 54, name: "Plancha con giros de cadera", level: "intermedio", muscleGroup: "core", intensity: "media", type: "resistencia", desc: "Rotar costados pélvicos de lado a lado rozando el suelo." },
+            { id: 55, name: "Russian Twists", level: "intermedio", muscleGroup: "core", intensity: "media", type: "resistencia", desc: "Sentado sin pies en suelo girar torso tocando flancos alternos." },
+            { id: 56, name: "Escaladores (Mountain Climbers)", level: "principiante", muscleGroup: "core", intensity: "media", type: "resistencia", desc: "Llevar rodillas velozmente al pecho desde plancha alta." },
+            { id: 57, name: "Escaladores cruzados", level: "intermedio", muscleGroup: "core", intensity: "media", type: "resistencia", desc: "Rodilla derecha busca codo izquierdo potenciando oblicuos." },
+            { id: 58, name: "Elevaciones de piernas completas", level: "intermedio", muscleGroup: "core", intensity: "media", type: "fuerza", desc: "Elevar piernas juntas a 90 grados y descender controlado." },
+            { id: 59, name: "Hollow body hold", level: "avanzado", muscleGroup: "core", intensity: "alta", type: "fuerza", desc: "Postura gimnástica de banana cóncava, lumbares pegadas totalmente al suelo." },
+            { id: 60, name: "Dead bug", level: "principiante", muscleGroup: "core", intensity: "baja", type: "movilidad", desc: "Coordinación estricta de extremidades opuestas boca arriba antiextensión." },
+            { id: 61, name: "Bird dog", level: "principiante", muscleGroup: "core", intensity: "baja", type: "movilidad", desc: "Extensión cruzada isométrica estable en cuadrupedia." },
+            { id: 62, name: "Crunches de bicicleta", level: "intermedio", muscleGroup: "core", intensity: "media", type: "resistencia", desc: "Pedaleo coordinado tocando codo con rodilla opuesta." },
+
+            // PIERNAS (13)
+            { id: 63, name: "Sentadillas libres", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Bajar cadera rompiendo paralelo con espalda recta." },
+            { id: 64, name: "Sentadillas isométricas (Wall sit)", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Espalda fija en pared muslos a 90 grados inmóvil." },
+            { id: 65, name: "Sentadillas con salto (Squat jumps)", level: "avanzado", muscleGroup: "piernas", intensity: "alta", type: "fuerza", desc: "Fase concéntrica explosiva saltando verticalmente." },
+            { id: 66, name: "Zancadas adelante", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Paso amplio al frente bajando rodilla trasera cerca del suelo." },
+            { id: 67, name: "Zancadas atrás", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Paso regresivo protegiendo articulación de la rodilla." },
+            { id: 68, name: "Zancadas laterales", level: "intermedio", muscleGroup: "piernas", intensity: "media", type: "movilidad", desc: "Desplazamiento lateral flectando una pierna y estirando la otra." },
+            { id: 69, name: "Sentadillas cosacas", level: "avanzado", muscleGroup: "piernas", intensity: "alta", type: "movilidad", desc: "Descenso lateral profundo rotando punta del pie extendido arriba." },
+            { id: 70, name: "Sentadillas split", level: "intermedio", muscleGroup: "piernas", intensity: "media", type: "fuerza", desc: "Zancada estática fija subiendo y bajando verticalmente." },
+            { id: 71, name: "Sentadillas de prisionero", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Sentadilla con manos entrelazadas tras nuca para corregir postura." },
+            { id: 72, name: "Elevaciones de gemelos", level: "principiante", muscleGroup: "piernas", intensity: "baja", type: "fuerza", desc: "Elevar talones al máximo aguantando contracción de sóleo." },
+            { id: 73, name: "Sentadillas de patinador", level: "avanzado", muscleGroup: "piernas", intensity: "alta", type: "fuerza", desc: "Sentadilla unilateral llevando pierna libre flotando atrás." },
+            { id: 74, name: "Pistol squat asistida con pared", level: "avanzado", muscleGroup: "piernas", intensity: "alta", type: "fuerza", desc: "Sentadilla completa a una pierna apoyando dedos en pared." },
+            { id: 75, name: "Zancadas con salto pliométricas", level: "avanzado", muscleGroup: "piernas", intensity: "alta", type: "fuerza", desc: "Intercambio de piernas aéreo con salto explosivo continuo." },
+
+            // GLÚTEOS (12)
+            { id: 76, name: "Puente de glúteos", level: "principiante", muscleGroup: "glúteos", intensity: "baja", type: "fuerza", desc: "Boca arriba elevar pelvis apretando glúteos arriba." },
+            { id: 77, name: "Puente de glúteos a una pierna", level: "intermedio", muscleGroup: "glúteos", intensity: "media", type: "fuerza", desc: "Elevar pelvis con una pierna estirada al cielo en vilo." },
+            { id: 78, name: "Patadas de burro (Donkey kicks)", level: "principiante", muscleGroup: "glúteos", intensity: "baja", type: "fuerza", desc: "A cuatro patas patear atrás manteniendo rodilla a 90 grados." },
+            { id: 79, name: "Bocas de incendio (Fire hydrants)", level: "principiante", muscleGroup: "glúteos", intensity: "baja", type: "movilidad", desc: "Apertura abductora lateral de rodilla en cuadrupedia." },
+            { id: 80, name: "Frog pumps (Puente rana)", level: "intermedio", muscleGroup: "glúteos", intensity: "media", type: "fuerza", desc: "Puente pélvico juntando plantas de los pies reduciendo palanca femoral." },
+            { id: 81, name: "Zancadas cruzadas (Curtsy lunges)", level: "intermedio", muscleGroup: "glúteos", intensity: "media", type: "fuerza", desc: "Zancada cruzando la pierna ejecutora por detrás en diagonal." },
+            { id: 82, name: "Elevación lateral tumbado", level: "principiante", muscleGroup: "glúteos", intensity: "baja", type: "fuerza", desc: "De lado, abducción pura de la pierna recta superior." },
+            { id: 83, name: "Puente de glúteos isométrico", level: "principiante", muscleGroup: "glúteos", intensity: "baja", type: "fuerza", desc: "Sostener contracción pélvica superior máxima sostenida." },
+            { id: 84, name: "Caminata lateral en cuclillas", level: "intermedio", muscleGroup: "glúteos", intensity: "media", type: "resistencia", desc: "Desplazamiento horizontal corto manteniendo media sentadilla fija." },
+            { id: 85, name: "Abducciones circulares a cuatro patas", level: "intermedio", muscleGroup: "glúteos", intensity: "media", type: "movilidad", desc: "Círculos amplios periféricos con la rodilla al aire." },
+            { id: 86, name: "Puente de glúteos con talones alejados", level: "avanzado", muscleGroup: "glúteos", intensity: "alta", type: "fuerza", desc: "Puente isquio-glúteo retrasando apoyos maximizando cadena trasera." },
+            { id: 87, name: "Patada patinador isométrica", level: "avanzado", muscleGroup: "glúteos", intensity: "alta", type: "fuerza", desc: "Extensión rígida de cadera unilateral sostenida de pie inclinado." },
+
+            // CUERPO COMPLETO / CARDIO / HIÍPERPOTENCIA (13)
+            { id: 88, name: "Burpees clásicos", level: "avanzado", muscleGroup: "cardio", intensity: "alta", type: "resistencia", desc: "Sentadilla, plancha, flexión de pecho, regreso y salto vertical." },
+            { id: 89, name: "Burpees sin flexión", level: "intermedio", muscleGroup: "cardio", intensity: "media", type: "resistencia", desc: "Secuencia ágil de burpee omitiendo fase de flexión en suelo." },
+            { id: 90, name: "Jumping Jacks (Saltos de estrella)", level: "principiante", muscleGroup: "cardio", intensity: "baja", type: "resistencia", desc: "Saltos coordinados abriendo y cerrando brazos y piernas." },
+            { id: 91, name: "Saltos laterales", level: "principiante", muscleGroup: "cardio", intensity: "baja", type: "resistencia", desc: "Brincar de lado a lado amortiguando sobre puntas de pies." },
+            { id: 92, name: "Sprint estático en el sitio", level: "intermedio", muscleGroup: "cardio", intensity: "media", type: "resistencia", desc: "Simulación de carrera a máxima velocidad sin traslación." },
+            { id: 93, name: "High Knees (Skiping alto)", level: "intermedio", muscleGroup: "cardio", intensity: "media", type: "resistencia", desc: "Elevar rodillas a cintura alternadamente a ritmo veloz." },
+            { id: 94, name: "Saltos de rana", level: "avanzado", muscleGroup: "cardio", intensity: "alta", type: "fuerza", desc: "Sentadilla profunda propulsada adelante con amortiguación blanda." },
+            { id: 95, name: "Plank Jacks", level: "intermedio", muscleGroup: "cardio", intensity: "media", type: "resistencia", desc: "Abrir y cerrar piernas saltando desde la posición de plancha." },
+            { id: 96, name: "Escaladores explosivos", level: "avanzado", muscleGroup: "cardio", intensity: "alta", type: "resistencia", desc: "Cambios de pies simultáneos aéreos hiperintensos en plancha." },
+            { id: 97, name: "Skiping bajo fluido", level: "principiante", muscleGroup: "cardio", intensity: "baja", type: "resistencia", desc: "Brinco corto rítmico sobre metatarsos excelente calentamiento." },
+            { id: 98, name: "Medio burpee continuo", level: "intermedio", muscleGroup: "cardio", intensity: "media", type: "resistencia", desc: "Transición repetitiva de posición sentadilla a plancha alta lanzando pies." },
+            { id: 99, name: "Tuck Jumps (Saltos al pecho)", level: "avanzado", muscleGroup: "cardio", intensity: "alta", type: "fuerza", desc: "Salto vertical agrupado llevando rodillas al tórax en el ápice." },
+            { id: 100, name: "Shadow Boxing simulado", level: "principiante", muscleGroup: "cardio", intensity: "baja", type: "resistencia", desc: "Lanzar golpes ordenados en guardia activando core y cardio." }
+        ];
+
+        // SISTEMA DE FRASES DE MOTIVACIÓN
+        const MOTIVATIONAL_QUOTES = [
+            "Tu cuerpo puede aguantar casi cualquier cosa. Es a tu mente a la que tienes que convencer.",
+            "No tienes que ser excelente para empezar, pero tienes que empezar para ser excelente.",
+            "La disciplina es hacer lo que debes hacer, incluso cuando no quieres hacerlo.",
+            "El sudor es solo grasa llorando. ¡Sigue adelante!",
+            "La consistencia vence al talento cada día del año.",
+            "Tu única competencia eres el reflejo que ves en el espejo."
+        ];
+
+        // LOGROS DISPONIBLES (GAMIFICACIÓN)
+        const ACHIEVEMENTS_DB = [
+            { id: "first_step", title: "Primer Paso", desc: "Completar el test de perfil inicial.", icon: "🌱" },
+            { id: "first_workout", title: "Bautismo de Fuego", desc: "Completar tu primer entrenamiento.", icon: "🔥" },
+            { id: "streak_3", title: "Constancia Pura", desc: "Alcanzar una racha de 3 días activos.", icon: "⚡" },
+            { id: "level_5", title: "Atleta de Élite", desc: "Llegar al nivel de usuario 5.", icon: "👑" },
+            { id: "cal_1000", title: "Incinerador", desc: "Quemar más de 1000 calorías acumuladas.", icon: "🌋" }
+        ];
+
+        // ==========================================
+        // ARQUITECTURA DEL ESTADO REVOLUCIONARIO DE LA APP
+        // ==========================================
+        let state = {
+            userProfile: null, // Guardará: name, age, gender, height, weight, level, days, time, injuries, goal, zone, weightHistory
+            history: [],       // Array de entrenos completados: { date, duration, calories, rpeModifier }
+            stats: { totalWorkouts: 0, totalMinutes: 0, totalCalories: 0, currentStreak: 0, lastWorkoutDate: null },
+            gamification: { xp: 0, level: 1, unlockedAchievements: [] },
+            currentWeek: 1,
+            progressionFactor: 1.0, // Factor elástico auto-ajustable por RPE
+            currentWorkoutSession: null // Almacena el entreno generado activo
+        };
+
+        // ==========================================
+        // CONTROLADOR DE AUDIO VANILLA (WEB AUDIO API)
+        // Genera beeps sin dependencias externas
+        // ==========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBeep(frequency = 600, duration = 0.15, type = 'sine') {
+            try {
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) { console.log("Audio block", e); }
+        }
+
+        // ==========================================
+        // MOTOR CORE: GESTIÓN DE LA APLICACIÓN
+        // ==========================================
+        class IntelligentFitnessApp {
+            constructor() {
+                this.currentOnboardingStep = 1;
+                this.activeTab = 'dashboard';
+                this.workoutTimerInterval = null;
+                this.workoutTimerSeconds = 0;
+                this.isWorkoutPaused = false;
+                this.currentExerciseIdx = 0;
+                this.currentSetIdx = 1;
+                this.isRestPhase = false;
+            }
+
+            init() {
+                this.loadFromStorage();
+                setTimeout(() => {
+                    document.getElementById('splash-screen').classList.add('opacity-0', 'pointer-events-none');
+                    this.renderRoute();
+                }, 1200);
+                this.setupEventListeners();
+            }
+
+            loadFromStorage() {
+                const stored = localStorage.getItem('aura_fitness_state');
+                if (stored) {
+                    try {
+                        state = JSON.parse(stored);
+                    } catch (e) {
+                        console.error("Corrupción en LocalStorage, reseteando.");
+                    }
+                }
+            }
+
+            saveToStorage() {
+                localStorage.setItem('aura_fitness_state', JSON.stringify(state));
+            }
+
+            resetData() {
+                if(confirm("¿Seguro que deseas reiniciar todos tus datos de entrenamiento, perfil y logros de forma permanente?")) {
+                    localStorage.removeItem('aura_fitness_state');
+                    location.reload();
+                }
+            }
+
+            renderRoute() {
+                if (!state.userProfile) {
+                    document.getElementById('view-onboarding').classList.remove('hidden');
+                    document.getElementById('main-layout').classList.add('hidden');
+                    this.showOnboardingStep(1);
+                } else {
+                    document.getElementById('view-onboarding').classList.add('hidden');
+                    document.getElementById('main-layout').classList.remove('hidden');
+                    this.updateUIStrings();
+                    this.switchTab(this.activeTab);
+                    this.triggerAchievement("first_step"); // Logro automático por onboarding completo
+                }
+            }
+
+            // ==========================================
+            // LOGICA ASISTENTE PASO A PASO (ONBOARDING)
+            // ==========================================
+            showOnboardingStep(step) {
+                this.currentOnboardingStep = step;
+                document.querySelectorAll('.onboarding-step').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`step-${step}`).classList.remove('hidden');
+                
+                // Indicadores
+                document.getElementById('onboarding-step-indicator').innerText = `Paso ${step} de 5`;
+                document.getElementById('onboarding-progress-bar').style.width = `${step * 20}%`;
+                
+                // Botones
+                document.getElementById('btn-ob-prev').disabled = (step === 1);
+                if (step === 5) {
+                    document.getElementById('btn-ob-next').innerText = "Finalizar y Calcular";
+                } else {
+                    document.getElementById('btn-ob-next').innerText = "Siguiente";
+                }
+            }
+
+            handleOnboardingNext() {
+                if (this.currentOnboardingStep < 5) {
+                    // Validar inputs nativos requeridos del paso actual antes de pasar
+                    const stepEl = document.getElementById(`step-${this.currentOnboardingStep}`);
+                    const inputs = stepEl.querySelectorAll('input[required]');
+                    let valid = true;
+                    inputs.forEach(i => { if(!i.value) { i.reportValidity(); valid = false; } });
+                    if(!valid) return;
+
+                    this.showOnboardingStep(this.currentOnboardingStep + 1);
+                } else {
+                    this.finishOnboarding();
+                }
+            }
+
+            finishOnboarding() {
+                const name = document.getElementById('ob-name').value || "Atleta";
+                const age = parseInt(document.getElementById('ob-age').value) || 25;
+                const gender = document.getElementById('ob-gender').value;
+                const height = parseInt(document.getElementById('ob-height').value) || 170;
+                const weight = parseFloat(document.getElementById('ob-weight').value) || 70;
+                const level = document.querySelector('input[name="ob-level"]:checked').value;
+                const days = parseInt(document.getElementById('ob-days').value) || 3;
+                const time = parseInt(document.getElementById('ob-time').value) || 30;
+                const injuries = document.getElementById('ob-injuries').value.toLowerCase();
+                const goal = document.getElementById('ob-goal').value;
+                const zone = document.querySelector('input[name="ob-zone"]:checked').value;
+
+                state.userProfile = {
+                    name, age, gender, height, weight, level, days, time, injuries, goal, zone,
+                    weightHistory: [{ date: new Date().toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit'}), val: weight }]
+                };
+                
+                state.currentWeek = 1;
+                state.progressionFactor = 1.0;
+                this.saveToStorage();
+                this.renderRoute();
+            }
+
+            // ==========================================
+            // MOTOR INTELIGENTE DE GENERACIÓN DE RUTINAS
+            // ==========================================
+            generateDailyWorkout() {
+                const profile = state.userProfile;
+                const injuries = profile.injuries || "";
+
+                // Filtrar base de datos según nivel e impedimentos de lesiones
+                let available = EXERCISES_DATABASE.filter(ex => {
+                    // Mapeo adaptativo tolerante de niveles
+                    if (profile.level === "principiante" && ex.level === "avanzado") return false;
+                    if (profile.level === "avanzado" && ex.level === "principiante") return false; // Descartar ultra-fáciles para pros
+                    
+                    // Filtrado de lesiones simple e hiper-seguro
+                    if (injuries.includes("rodilla") && (ex.muscleGroup === "piernas" || ex.muscleGroup === "glúteos") && ex.name.includes("salto")) return false;
+                    if (injuries.includes("muñeca") && ex.name.includes("flexión") && ex.level === "avanzado") return false;
+
+                    return true;
+                });
+
+                // Priorización de la zona corporal requerida por el usuario
+                let priorityExercises = available.filter(ex => ex.muscleGroup === profile.zone);
+                let complimentaryExercises = available.filter(ex => ex.muscleGroup !== profile.zone);
+
+                // Barajar listas dinámicamente de forma consistente (Algoritmo Fisher-Yates)
+                const shuffle = (array) => {
+                    for (let i = array.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [array[i], array[j]] = [array[j], array[i]];
+                    }
+                };
+                shuffle(priorityExercises);
+                shuffle(complimentaryExercises);
+
+                // Determinar estructura de ejercicios según duración elegida
+                // 15 min = 4 ej, 30 min = 6 ej, 45+ min = 8 ej
+                let qty = 6;
+                if (profile.time <= 15) qty = 4;
+                if (profile.time >= 45) qty = 8;
+
+                let selected = [];
+                // Inyectar prioritarios primero si existen
+                if (priorityExercises.length > 0) {
+                    selected = priorityExercises.slice(0, Math.ceil(qty * 0.5));
+                }
+                // Completar con el resto de grupos musculares para balance integral (cuerpo completo)
+                while (selected.length < qty && complimentaryExercises.length > 0) {
+                    let nextEx = complimentaryExercises.shift();
+                    if(!selected.find(e => e.id === nextEx.id)) {
+                        selected.push(nextEx);
+                    }
+                }
+
+                // Parámetros inteligentes según el nivel del usuario + Modificador elástico RPE acumulado de semanas
+                let sets = 3;
+                let repsFactor = 10;
+                let restTime = 45;
+
+                if (profile.level === "principiante") { sets = 3; repsFactor = 8; restTime = 60; }
+                if (profile.level === "intermedio") { sets = 4; repsFactor = 12; restTime = 45; }
+                if (profile.level === "avanzado") { sets = 4; repsFactor = 16; restTime = 30; }
+
+                // Modificación por objetivos estratégicos
+                if (profile.goal.includes("músculo")) { sets += 1; restTime += 15; } // Más volumen, más descanso analítico
+                if (profile.goal.includes("grasa") || profile.goal.includes("resistencia")) { restTime -= 15; repsFactor = Math.round(repsFactor * 1.3); } // Mayor densidad cardiovascular
+
+                // Construcción final de la estructura de la sesión actual
+                const generatedList = selected.map(ex => {
+                    let calcReps = Math.round(repsFactor * state.progressionFactor);
+                    // Progresión incremental pura basada en la semana actual activa
+                    calcReps += Math.round((state.currentWeek - 1) * 1.2);
+                    
+                    // Si es isométrico (Hold/Planchas), convertir reps a segundos de aguante
+                    let isTimeBased = ex.name.toLowerCase().includes("plancha") || ex.name.toLowerCase().includes("hold") || ex.name.toLowerCase().includes("sit");
+                    
+                    return {
+                        ...ex,
+                        sets: sets,
+                        reps: isTimeBased ? calcReps * 2 : calcReps,
+                        isTimeBased: isTimeBased,
+                        rest: restTime
+                    };
+                });
+
+                state.currentWorkoutSession = {
+                    title: `Aura Core Vol. ${state.currentWeek}`,
+                    exercises: generatedList,
+                    estimatedCalories: Math.round(qty * sets * 4.5 * (profile.weight / 70) * state.progressionFactor),
+                    durationMinutes: profile.time
+                };
+            }
+
+            // ==========================================
+            // ENRUTADOR INTERNO DE NAVEGACIÓN (TABS)
+            // ==========================================
+            switchTab(tabId) {
+                this.activeTab = tabId;
+                document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+                
+                // Estilo botones footer
+                document.querySelectorAll('footer button').forEach(btn => btn.classList.replace('text-brand-400', 'text-zinc-500'));
+                document.getElementById(`nav-${tabId}`).classList.replace('text-zinc-500', 'text-brand-400');
+
+                // Acciones específicas al entrar a vistas
+                if (tabId === 'dashboard') {
+                    this.renderCanvasCharts();
+                } else if (tabId === 'workout') {
+                    this.renderWorkoutTab();
+                } else if (tabId === 'calendar') {
+                    this.renderCalendar();
+                } else if (tabId === 'achievements') {
+                    this.renderAchievements();
+                }
+            }
+
+            updateUIStrings() {
+                const prof = state.userProfile;
+                document.getElementById('header-user-name').innerText = prof.name;
+                document.getElementById('user-avatar-initials').innerText = prof.name.substring(0,2).toUpperCase();
+                document.getElementById('header-user-level-tag').innerText = `LVL ${state.gamification.level}`;
+                
+                // Cambiar frase motivacional de forma aleatoria en cada recarga
+                document.getElementById('header-motivation-quote').innerText = `"${MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]}"`;
+
+                // Actualizar Dashboard
+                document.getElementById('dash-streak').innerText = state.stats.currentStreak;
+                document.getElementById('dash-level').innerText = state.gamification.level;
+                document.getElementById('dash-xp-fraction').innerText = `${state.gamification.xp % 1000} / 1000 XP`;
+                document.getElementById('dash-xp-progress').style.width = `${(state.gamification.xp % 1000) / 10}%`;
+                document.getElementById('dash-calories').innerText = state.stats.totalCalories;
+                document.getElementById('dash-minutes').innerText = state.stats.totalMinutes;
+
+                document.getElementById('dash-plan-title').innerText = `Objetivo: ${prof.goal.toUpperCase()}`;
+                document.getElementById('dash-plan-desc').innerText = `Prioridad: ${prof.zone} • Semana ${state.currentWeek} de Progresión`;
+                document.getElementById('dash-weight-init').innerText = `${prof.weightHistory[0].val} kg`;
+                document.getElementById('dash-weight-curr').innerText = `${prof.weight} kg`;
+            }
+
+            renderWorkoutTab() {
+                if(!state.currentWorkoutSession) {
+                    this.generateDailyWorkout();
+                }
+                const session = state.currentWorkoutSession;
+                document.getElementById('session-title').innerText = session.title;
+                document.getElementById('session-meta').innerText = `${session.exercises.length} Ejercicios • ${session.exercises[0].sets} Series • ~${session.durationMinutes} min • Estimación: ${session.estimatedCalories} kcal`;
+                
+                const listContainer = document.getElementById('session-exercises-list');
+                listContainer.innerHTML = "";
+                
+                session.exercises.forEach((ex, idx) => {
+                    const block = document.createElement('div');
+                    block.className = "bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 flex items-center justify-between";
+                    block.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center font-bold text-xs text-brand-400">${idx+1}</div>
+                            <div>
+                                <h4 class="text-xs font-bold text-white">${ex.name}</h4>
+                                <p class="text-[10px] text-zinc-500 capitalize">${ex.muscleGroup} • ${ex.type}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-mono font-bold text-brand-400">${ex.sets}x${ex.reps}${ex.isTimeBased ? '"':' reps'}</span>
+                            <p class="text-[9px] text-zinc-600">Descanso: ${ex.rest}s</p>
+                        </div>
+                    `;
+                    listContainer.appendChild(block);
+                });
+            }
+
+            // ==========================================
+            // MODO DE EJECUCIÓN ENTRENAMIENTO ACTIVO
+            // ==========================================
+            startWorkoutSession() {
+                if(!state.currentWorkoutSession) return;
+                
+                this.currentExerciseIdx = 0;
+                this.currentSetIdx = 1;
+                this.isRestPhase = false;
+                this.isWorkoutPaused = false;
+                
+                document.getElementById('view-active-workout').classList.remove('hidden');
+                this.updateActiveWorkoutPlayerUI();
+                this.startPhaseTimer();
+                playBeep(880, 0.3); // Sonido de inicio de sesión
+            }
+
+            startPhaseTimer() {
+                clearInterval(this.workoutTimerInterval);
+                const session = state.currentWorkoutSession;
+                const ex = session.exercises[this.currentExerciseIdx];
+                
+                // Determinar el tiempo de la fase actual
+                if (this.isRestPhase) {
+                    this.workoutTimerSeconds = ex.rest;
+                } else {
+                    // Si el ejercicio es por tiempo dura eso, si es por repeticiones simula un estimado de 3 segundos por rep
+                    this.workoutTimerSeconds = ex.isTimeBased ? ex.reps : 30;
+                }
+
+                this.workoutTimerInterval = setInterval(() => {
+                    if (this.isWorkoutPaused) return;
+
+                    this.workoutTimerSeconds--;
+                    this.updateTimerDisplay();
+
+                    // Cuenta atrás acústica de los últimos 3 segundos
+                    if (this.workoutTimerSeconds <= 3 && this.workoutTimerSeconds > 0) {
+                        playBeep(440, 0.08);
+                    }
+
+                    if (this.workoutTimerSeconds <= 0) {
+                        clearInterval(this.workoutTimerInterval);
+                        playBeep(660, 0.25);
+                        this.advancePhase();
+                    }
+                }, 1000);
+
+                this.updateTimerDisplay();
+            }
+
+            updateTimerDisplay() {
+                const mins = Math.floor(this.workoutTimerSeconds / 60).toString().padStart(2, '0');
+                const secs = (this.workoutTimerSeconds % 60).toString().padStart(2, '0');
+                document.getElementById('active-timer-display').innerText = `${mins}:${secs}`;
+            }
+
+            advancePhase() {
+                const session = state.currentWorkoutSession;
+                const ex = session.exercises[this.currentExerciseIdx];
+
+                if (!this.isRestPhase) {
+                    // Terminó serie de trabajo -> Ir a descanso si quedan series, o pasar al siguiente ejercicio
+                    if (this.currentSetIdx < ex.sets) {
+                        this.isRestPhase = true;
+                    } else {
+                        // Terminaron todas las series de este ejercicio -> Ir al siguiente ejercicio
+                        if (this.currentExerciseIdx < session.exercises.length - 1) {
+                            this.currentExerciseIdx++;
+                            this.currentSetIdx = 1;
+                            this.isRestPhase = true; // Descanso de transición entre ejercicios distintos
+                        } else {
+                            // Fin definitivo del circuito completo
+                            this.exitWorkoutSession(true);
+                            return;
+                        }
+                    }
+                } else {
+                    // Terminó descanso -> Volver al trabajo incrementando serie si corresponde
+                    this.isRestPhase = false;
+                    if (this.currentSetIdx < ex.sets && this.currentExerciseIdx === this.currentExerciseIdx) {
+                        this.currentSetIdx++;
+                    }
+                }
+
+                this.updateActiveWorkoutPlayerUI();
+                this.startPhaseTimer();
+            }
+
+            updateActiveWorkoutPlayerUI() {
+                const session = state.currentWorkoutSession;
+                const ex = session.exercises[this.currentExerciseIdx];
+                
+                document.getElementById('active-workout-subtitle').innerText = `Ejercicio ${this.currentExerciseIdx + 1} de ${session.exercises.length}`;
+                document.getElementById('active-exercise-title').innerText = ex.name;
+                document.getElementById('active-exercise-desc').innerText = ex.desc;
+                document.getElementById('active-set-counter').innerText = `${this.currentSetIdx} / ${ex.sets}`;
+                document.getElementById('active-reps-counter').innerText = ex.isTimeBased ? `${ex.reps} Segundos` : `${ex.reps} Repeticiones`;
+                
+                if (this.isRestPhase) {
+                    document.getElementById('active-phase-label').innerText = "REST / DESCANSO";
+                    document.getElementById('active-phase-label').className = "text-xs tracking-widest text-brand-400 font-bold font-mono";
+                    document.getElementById('btn-active-next').innerText = "Saltar Descanso";
+                } else {
+                    document.getElementById('active-phase-label').innerText = "WORK / TRABAJO";
+                    document.getElementById('active-phase-label').className = "text-xs tracking-widest text-zinc-500 font-bold font-mono";
+                    document.getElementById('btn-active-next').innerText = "Completar Serie";
+                }
+
+                // Calcular progreso matemático de la barra general
+                const totalSteps = session.exercises.reduce((acc, curr) => acc + (curr.sets * 2), 0);
+                let currentStepPassed = 0;
+                for(let i=0; i<this.currentExerciseIdx; i++) {
+                    currentStepPassed += session.exercises[i].sets * 2;
+                }
+                currentStepPassed += (this.currentSetIdx - 1) * 2 + (this.isRestPhase ? 1 : 0);
+                
+                const percentage = Math.round((currentStepPassed / totalSteps) * 100);
+                document.getElementById('active-total-progress-txt').innerText = `${percentage}%`;
+                document.getElementById('active-total-progress-bar').style.width = `${percentage}%`;
+            }
+
+            exitWorkoutSession(isCompleted = false) {
+                clearInterval(this.workoutTimerInterval);
+                document.getElementById('view-active-workout').classList.add('hidden');
+                
+                if (isCompleted) {
+                    document.getElementById('view-evaluation').classList.remove('hidden');
+                } else {
+                    this.switchTab('workout');
+                }
+            }
+
+            // ==========================================
+            // SISTEMA DE EVALUACIÓN ELÁSTICO (POST-WORKOUT)
+            // ==========================================
+            submitEvaluation(rpeFactor) {
+                const session = state.currentWorkoutSession;
+                
+                // Actualizar factor elástico de progresión inteligente global de la app
+                state.progressionFactor = Math.max(0.6, Math.min(2.0, state.progressionFactor * rpeFactor));
+
+                // Registrar hito en el historial de la cuenta
+                const todayStr = new Date().toISOString().split('T')[0];
+                state.history.push({
+                    date: todayStr,
+                    duration: session.durationMinutes,
+                    calories: session.estimatedCalories
+                });
+
+                // Calcular Racha con validación cronológica exacta
+                const now = new Date();
+                if (state.stats.lastWorkoutDate) {
+                    const lastDate = new Date(state.stats.lastWorkoutDate);
+                    const diffTime = Math.abs(now - lastDate);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    if (diffDays <= 1) {
+                        state.stats.currentStreak += 1;
+                    } else if (diffDays > 2) {
+                        state.stats.currentStreak = 1; // Racha rota, inicia nueva
+                    }
+                } else {
+                    state.stats.currentStreak = 1;
+                }
+                state.stats.lastWorkoutDate = now.toISOString();
+
+                // Sumar estadísticas agregadas globales
+                state.stats.totalWorkouts += 1;
+                state.stats.totalMinutes += session.durationMinutes;
+                state.stats.totalCalories += session.estimatedCalories;
+
+                // Inyección de Puntos de Experiencia (Gamificación)
+                // Cada entreno otorga base de 250 XP + Bonus por intensidad
+                const earnedXp = Math.round(250 * rpeFactor);
+                state.gamification.xp += earnedXp;
+                
+                // Verificar salto de nivel mecánico (Cada 1000 puntos = 1 Nivel)
+                const targetLevel = Math.floor(state.gamification.xp / 1000) + 1;
+                if (targetLevel > state.gamification.level) {
+                    state.gamification.level = targetLevel;
+                    setTimeout(() => this.triggerAchievement("level_5"), 2000);
+                }
+
+                // Evaluar desbloqueo condicional de logros estricto
+                this.triggerAchievement("first_workout");
+                if (state.stats.currentStreak >= 3) this.triggerAchievement("streak_3");
+                if (state.stats.totalCalories >= 1000) this.triggerAchievement("cal_1000");
+
+                // Pasar ciclo de semana si cumple entrenos objetivos
+                if (state.stats.totalWorkouts % state.userProfile.days === 0) {
+                    state.currentWeek += 1;
+                }
+
+                // Invalidar sesión completada para forzar recreación algorítmica fresca en el próximo uso
+                state.currentWorkoutSession = null;
+                
+                this.saveToStorage();
+                document.getElementById('view-evaluation').classList.add('hidden');
+                this.updateUIStrings();
+                this.switchTab('dashboard');
+            }
+
+            // ==========================================
+            // CANVAS API GRÁFICOS PERSONALIZADOS DESDE CERO
+            // ==========================================
+            renderCanvasCharts() {
+                // Gráfico 1: Peso Corporal (Line Chart)
+                const cWeight = document.getElementById('chart-weight');
+                if(cWeight) {
+                    const ctx = cWeight.getContext('2d');
+                    ctx.clearRect(0,0,400,180);
+                    
+                    // Simular puntos si solo hay uno para trazar línea estética inicial
+                    let data = [...state.userProfile.weightHistory];
+                    if(data.length === 1) {
+                        data.unshift({ date: "Ant", val: data[0].val + 2 });
+                    }
+
+                    // Dibujar rejilla de fondo satinada
+                    ctx.strokeStyle = '#27272a';
+                    ctx.lineWidth = 1;
+                    for(let i = 1; i < 4; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(30, i * 45);
+                        ctx.lineTo(380, i * 45);
+                        ctx.stroke();
+                    }
+
+                    // Trazar línea de progresión geométrica
+                    const minW = Math.min(...data.map(d => d.val)) - 2;
+                    const maxW = Math.max(...data.map(d => d.val)) + 2;
+                    const range = maxW - minW;
+
+                    ctx.strokeStyle = '#10b981';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    
+                    data.forEach((pt, idx) => {
+                        const x = 40 + (idx * (320 / (data.length - 1)));
+                        const y = 140 - ((pt.val - minW) / range * 100);
+                        if(idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+
+                    // Añadir nodos de datos circulares táctiles y textos explicativos
+                    data.forEach((pt, idx) => {
+                        const x = 40 + (idx * (320 / (data.length - 1)));
+                        const y = 140 - ((pt.val - minW) / range * 100);
+                        ctx.fillStyle = '#10b981';
+                        ctx.beginPath(); ctx.arc(x, y, 4, 0, 2*Math.PI); ctx.fill();
+                        ctx.fillStyle = '#a1a1aa';
+                        ctx.font = '9px monospace';
+                        ctx.fillText(`${pt.val}k`, x - 8, y - 10);
+                        ctx.fillText(pt.date, x - 10, 165);
+                    });
+                }
+
+                // Gráfico 2: Consistencia Histórica (Bar Chart)
+                const cConsistency = document.getElementById('chart-consistency');
+                if(cConsistency) {
+                    const ctx = cConsistency.getContext('2d');
+                    ctx.clearRect(0,0,400,180);
+
+                    // Eje base y rejillas decorativas
+                    ctx.strokeStyle = '#27272a';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(30, 140); ctx.lineTo(380, 140); ctx.stroke();
+
+                    // Simular recuento de barras de últimas 4 semanas de ejercicio real
+                    const weeksLabels = ["Sem 1", "Sem 2", "Sem 3", "Sem 4"];
+                    const targets = state.userProfile.days;
+                    // Distribución simulada según entrenos totales reales registrados
+                    const values = [
+                        Math.min(targets, Math.max(1, Math.round(state.stats.totalWorkouts * 0.3))),
+                        Math.min(targets, Math.max(0, Math.round(state.stats.totalWorkouts * 0.5))),
+                        Math.min(targets, Math.max(0, Math.round(state.stats.totalWorkouts * 0.7))),
+                        Math.min(targets, state.stats.totalWorkouts % (targets + 1))
+                    ];
+
+                    weeksLabels.forEach((lbl, idx) => {
+                        const x = 50 + (idx * 85);
+                        const barHeight = (values[idx] / targets) * 100;
+                        const y = 140 - barHeight;
+
+                        // Dibujar barra con gradiente simulado plano sólido
+                        ctx.fillStyle = values[idx] >= targets ? '#34d399' : '#3f3f46';
+                        ctx.fillRect(x, y, 45, barHeight);
+
+                        // Etiquetas de texto legibles
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '10px sans-serif';
+                        ctx.fillText(`${values[idx]}/${targets}`, x + 12, y - 8);
+                        ctx.fillStyle = '#71717a';
+                        ctx.fillText(lbl, x + 10, 158);
+                    });
+                }
+            }
+
+            // ==========================================
+            // COMPONENTE: CALENDARIO INTERACTIVO MENSUAL
+            // ==========================================
+            renderCalendar() {
+                const grid = document.getElementById('calendar-grid');
+                grid.innerHTML = "";
+                
+                const now = new Date();
+                const month = now.getMonth();
+                const year = now.getFullYear();
+                
+                // Nombre mes cabecera
+                const monthsNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+                document.getElementById('calendar-month-year').innerText = `${monthsNames[month]} ${year}`;
+
+                // Obtener primer día de la semana del mes y total días
+                const firstDayIdx = new Date(year, month, 1).getDay(); // 0 Dom, 1 Lun...
+                const totalDays = new Date(year, month + 1, 0).getDate();
+                
+                // Normalizar índice inicial lunes (1 Lun, 2 Mar... 0 Dom convertido a 6)
+                let startOffset = firstDayIdx === 0 ? 6 : firstDayIdx - 1;
+
+                // Rellenar celdas vacías previas
+                for(let i=0; i<startOffset; i++) {
+                    const blank = document.createElement('div');
+                    blank.className = "p-3 text-center text-transparent text-xs";
+                    blank.innerText = "-";
+                    grid.appendChild(blank);
+                }
+
+                // Generar días reales del mes corriente
+                let doneCounter = 0;
+                const historyDates = state.history.map(h => h.date); // Formato ISO YYYY-MM-DD
+
+                for(let day=1; day<=totalDays; day++) {
+                    const cell = document.createElement('div');
+                    const currentLoopDateStr = `${year}-${(month+1).toString().padStart(2,'0')}-${day.toString().padStart(2,'0')}`;
+                    
+                    const isCompleted = historyDates.includes(currentLoopDateStr);
+                    if(isCompleted) doneCounter++;
+
+                    // Estilización elástica del nodo día según cumplimiento
+                    cell.className = `p-2.5 rounded-xl text-center text-xs font-mono font-bold flex flex-col items-center justify-between transition-all border ${
+                        isCompleted 
+                        ? 'bg-brand-500/20 border-brand-500 text-brand-400 shadow-md shadow-brand-500/5' 
+                        : 'bg-zinc-950 border-zinc-900 text-zinc-400 hover:border-zinc-800'
+                    }`;
+                    
+                    cell.innerHTML = `
+                        <span>${day}</span>
+                        <span class="w-1.5 h-1.5 rounded-full mt-1 ${isCompleted ? 'bg-brand-400' : 'bg-transparent'}"></span>
+                    `;
+                    grid.appendChild(cell);
+                }
+
+                document.getElementById('calendar-stats-done').innerText = `${doneCounter} completados`;
+            }
+
+            // ==========================================
+            // COMPONENTE: LOGROS Y MEDALLAS DE USUARIO
+            // ==========================================
+            renderAchievements() {
+                const container = document.getElementById('achievements-list-container');
+                container.innerHTML = "";
+
+                ACHIEVEMENTS_DB.forEach(ach => {
+                    const isUnlocked = state.gamification.unlockedAchievements.includes(ach.id);
+                    const block = document.createElement('div');
+                    block.className = `p-4 rounded-xl border flex items-center space-x-4 transition-all ${
+                        isUnlocked 
+                        ? 'bg-zinc-900 border-brand-500/20 opacity-100' 
+                        : 'bg-zinc-900/40 border-zinc-900/60 opacity-40 select-none'
+                    }`;
+
+                    block.innerHTML = `
+                        <div class="text-3xl filter ${isUnlocked ? 'grayscale-0 drop-shadow' : 'grayscale'}">${ach.icon}</div>
+                        <div>
+                            <h4 class="text-xs font-bold ${isUnlocked ? 'text-white' : 'text-zinc-500'}">${ach.title}</h4>
+                            <p class="text-[10px] text-zinc-400 mt-0.5">${ach.desc}</p>
+                            <span class="text-[9px] font-bold font-mono uppercase mt-1 block ${isUnlocked ? 'text-brand-400' : 'text-zinc-600'}">
+                                ${isUnlocked ? '🔓 Desbloqueado' : '🔒 Bloqueado'}
+                            </span>
+                        </div>
+                    `;
+                    container.appendChild(block);
+                });
+            }
+
+            triggerAchievement(achId) {
+                if (state.gamification.unlockedAchievements.includes(achId)) return;
+                
+                const ach = ACHIEVEMENTS_DB.find(a => a.id === achId);
+                if (!ach) return;
+
+                state.gamification.unlockedAchievements.push(achId);
+                this.saveToStorage();
+
+                // Lanzar animación Toast premium por pantalla
+                const toast = document.getElementById('toast-achievement');
+                document.getElementById('toast-icon').innerText = ach.icon;
+                document.getElementById('toast-title').innerText = ach.title;
+                document.getElementById('toast-desc').innerText = ach.desc;
+
+                toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-20px]');
+                playBeep(900, 0.1, 'square');
+                setTimeout(() => playBeep(1200, 0.2, 'sine'), 120);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-20px]');
+                }, 4000);
+            }
+
+            // ==========================================
+            // ESCUCHAS DE EVENTOS DE BOTONES MODO INLINE
+            // ==========================================
+            setupEventListeners() {
+                // Navegación Onboarding
+                document.getElementById('btn-ob-next').addEventListener('click', () => this.handleOnboardingNext());
+                document.getElementById('btn-ob-prev').addEventListener('click', () => {
+                    if (this.currentOnboardingStep > 1) this.showOnboardingStep(this.currentOnboardingStep - 1);
+                });
+
+                // Controles del Workout Player
+                document.getElementById('btn-active-pause').addEventListener('click', (e) => {
+                    this.isWorkoutPaused = !this.isWorkoutPaused;
+                    e.target.innerText = this.isWorkoutPaused ? "Reanudar" : "Pausar";
+                    e.target.classList.toggle('bg-brand-500');
+                    e.target.classList.toggle('text-black');
+                });
+
+                document.getElementById('btn-active-next').addEventListener('click', () => {
+                    clearInterval(this.workoutTimerInterval);
+                    this.advancePhase();
+                });
+            }
+        }
+
+        // INSTANCIACIÓN DE ENTRADA ÚNICA GLOBAL DE LA APP DOM
+        const app = new IntelligentFitnessApp();
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
