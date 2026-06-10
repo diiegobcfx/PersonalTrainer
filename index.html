@@ -529,6 +529,7 @@ const Timer = {
 // ═══════════════════════════════════════════════════════
 const UI = {
   _exFilter:'all',
+  _exSearch:'',
 
   init(){
     document.documentElement.className=State.theme==='light'?'light':'dark';
@@ -592,13 +593,9 @@ const UI = {
   homeHTML(){
     const p=State.profile, stats=Engine.getStats();
     const h=new Date().getHours();
-    const g=h<12?'¡Buenos días':'Buenos días'[0]+=(h<19?'¡Buenas tardes':'¡Buenas noches');
-    const greet=h<12?'¡Buenos días':'h<19'?'¡Buenas tardes':'¡Buenas noches';
-    const greeting=h<12?'¡Buenos días':'h<19?':h<19?'¡Buenas tardes':'¡Buenas noches';
-    // Fix: simple greeting
     let gr='¡Buenas noches';
-    if(h<12)gr='¡Buenos días';
-    else if(h<19)gr='¡Buenas tardes';
+    if(h<12) gr='¡Buenos días';
+    else if(h<19) gr='¡Buenas tardes';
     
     const today=new Date().getDay();
     const todayIdx=today===0?6:today-1;
@@ -784,34 +781,57 @@ const UI = {
   dayColor(t){ return{upper:'#6366f1',lower:'#22d3ee',full:'#a78bfa',hiit:'#f97316',core:'#34d399',mobility:'#60a5fa',hiit_mob:'#fb7185',str_cardio:'#fbbf24',rest:'#64748b'}[t]||'#6366f1'; },
 
   /* ── EXERCISES TAB ── */
-  exercisesHTML(filter,search){
-    const f=filter!==undefined?filter:UI._exFilter||'all';
-    UI._exFilter=f;
-    const q=(search!==undefined?search:document.getElementById('ex-q')?.value||'').toLowerCase();
-    const GROUPS=[{id:'all',l:'Todos',e:'⭐'},{id:'upper',l:'Superior',e:'💪'},{id:'lower',l:'Inferior',e:'🦵'},{id:'core',l:'Core',e:'🎯'},{id:'full',l:'Full body',e:'🏋️'},{id:'mobility',l:'Movilidad',e:'🧘'},{id:'back',l:'Espalda',e:'🦴'}];
+  filterExSearch(val){
+    UI._exSearch=val||'';
+    const el=document.getElementById('ex-list');
+    const ct=document.getElementById('ex-count');
+    if(el){ el.innerHTML=UI.exListHTML(); UI.icons(); }
+    if(ct){ ct.textContent=UI.exFilteredList().length; }
+  },
+
+  filterExGroup(grp){
+    UI._exFilter=grp;
+    const el=document.getElementById('tab-content');
+    if(el){ el.innerHTML=UI.exercisesHTML(); el.className=''; UI.icons(); }
+  },
+
+  exFilteredList(){
+    const f=UI._exFilter||'all', q=(UI._exSearch||'').toLowerCase();
     let list=EX;
     if(f!=='all')list=list.filter(e=>e.grp===f);
     if(q)list=list.filter(e=>e.name.toLowerCase().includes(q)||e.muscles.some(m=>m.toLowerCase().includes(q)));
+    return list;
+  },
+
+  exListHTML(){
+    const list=UI.exFilteredList();
+    return list.map(e=>UI.exCard(e)).join('')+(list.length?'':'<p class="text-center py-8" style="color:var(--muted)">Sin resultados</p>');
+  },
+
+  exercisesHTML(){
+    const f=UI._exFilter||'all';
+    const GROUPS=[{id:'all',l:'Todos',e:'⭐'},{id:'upper',l:'Superior',e:'💪'},{id:'lower',l:'Inferior',e:'🦵'},{id:'core',l:'Core',e:'🎯'},{id:'full',l:'Full body',e:'🏋️'},{id:'mobility',l:'Movilidad',e:'🧘'},{id:'back',l:'Espalda',e:'🦴'}];
+    const count=UI.exFilteredList().length;
     return`<div class="space-y-4 pb-2">
       <div class="flex items-center justify-between pt-1">
         <h1 class="text-xl font-extrabold">Ejercicios</h1>
-        <span class="text-sm" style="color:var(--muted)">${list.length}</span>
+        <span id="ex-count" class="text-sm" style="color:var(--muted)">${count}</span>
       </div>
       <div class="relative">
         <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style="color:var(--muted)"></i>
-        <input type="text" id="ex-q" placeholder="Buscar ejercicio..." value="${q}" oninput="UI.exercisesHTML(undefined,this.value);UI.tab('exercises');" class="pl-9" aria-label="Buscar">
+        <input type="text" id="ex-q" placeholder="Buscar ejercicio..." value="${UI._exSearch}"
+          oninput="UI.filterExSearch(this.value)" class="pl-9" aria-label="Buscar ejercicio">
       </div>
       <div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist">
         ${GROUPS.map(g=>`
-          <button onclick="UI.exercisesHTML('${g.id}',document.getElementById('ex-q')?.value||'');UI.tab('exercises');" role="tab" aria-selected="${f===g.id}"
+          <button onclick="UI.filterExGroup('${g.id}')" role="tab" aria-selected="${f===g.id}"
             class="flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bp transition-all
               ${f===g.id?'bg-indigo-600 text-white':'glass'}" style="${f!==g.id?'color:var(--muted)':''}">
             ${g.e} ${g.l}
           </button>`).join('')}
       </div>
-      <div class="space-y-2">
-        ${list.map(e=>UI.exCard(e)).join('')}
-        ${!list.length?`<p class="text-center py-8" style="color:var(--muted)">Sin resultados</p>`:''}
+      <div class="space-y-2" id="ex-list">
+        ${UI.exListHTML()}
       </div>
     </div>`;
   },
